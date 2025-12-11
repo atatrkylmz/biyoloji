@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karşılaştırmalı Sindirim Sistemleri V5 (Tam Fonksiyonel)</title>
+    <style>
+        /* CSS Stil Tanımlamaları */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3fcf3; color: #333; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background-color: #fff; border-radius: 12px; box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15); padding: 30px; max-width: 750px; width: 95%; margin-bottom: 20px; }
+        h1 { color: #1a5e20; text-align: center; border-bottom: 3px solid #c8e6c9; padding-bottom: 10px; }
+        h2 { color: #388e3c; margin-top: 20px; }
+        .hayvan-secim button { background-color: #66bb6a; color: white; border: none; padding: 15px 25px; font-size: 18px; margin: 5px; cursor: pointer; border-radius: 10px; transition: background-color 0.3s ease; min-width: 150px; }
+        .hayvan-secim button:hover { background-color: #4caf50; }
+        .hayvan-secim button.selected { background-color: #2e7d32; font-weight: bold; box-shadow: 0 0 10px rgba(46, 125, 50, 0.5); }
+        #oyunAlani { margin-top: 20px; padding: 20px; border: 1px dashed #a5d6a7; border-radius: 10px; background-color: #f7fff7; }
+        .soru-alan { padding: 15px; border-radius: 8px; }
+        #canliBilgi { margin-bottom: 20px; padding: 10px; border-left: 5px solid #689f38; background-color: #e8f5e9; font-weight: 500;}
+        #cevapInput { padding: 10px; width: 70%; margin-right: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        #cevapGonder, #yeniOyun { background-color: #4caf50; color: white; border: none; padding: 10px 15px; font-size: 16px; cursor: pointer; border-radius: 5px; transition: background-color 0.3s ease; }
+        #cevapGonder:hover, #yeniOyun:hover { background-color: #388e3c; }
+        .cevap-mesaj { margin-top: 15px; padding: 10px; border-radius: 5px; font-weight: bold; }
+        .dogru { background-color: #c8e6c9; color: #388e3c; }
+        .yanlis { background-color: #ffcdd2; color: #d32f2f; }
+        .hint { font-size: 0.9em; color: #757575; margin-top: 5px; }
+        #soruSayaci { float: right; font-weight: bold; color: #004d40; }
+        .oyun-bitti { text-align: center; padding: 30px; background-color: #dcedc8; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 Karşılaştırmalı Sindirim Sistemleri V5</h1>
+
+        <h2>1. Canlı Seçimi</h2>
+        <div class="hayvan-secim" id="secimAlani">
+            <button onclick="canliSec(INSAN)" id="btnInsan">İnsan</button>
+            <button onclick="canliSec(INEK)" id="btnInek">İnek (Ruminant)</button>
+            <button onclick="canliSec(KUŞ)" id="btnKus">Kuş (Dişsiz)</button>
+            <button onclick="canliSec(SOLUCAN)" id="btnSolucan">Solucan</button>
+        </div>
+
+        <div id="oyunAlani" style="display: none;">
+            <div id="canliBilgi">
+                <h2>Seçilen Canlı: <span id="canliAd"></span> <span id="soruSayaci"></span></h2>
+                <p><strong>Özellik:</strong> <span id="canliOzellik"></span></p>
+            </div>
+            
+            <div class="soru-alan">
+                
+                <div id="oyunIcerigi">
+                    <h2>2. Adaptasyon Sorusu</h2>
+                    <p id="soruMetni" style="font-size: 1.1em; color: #1a5e20;"></p>
+                    
+                    <input type="text" id="cevapInput" placeholder="Cevabınızı buraya yazın..." onkeydown="if(event.key === 'Enter') checkAnswer();">
+                    <button id="cevapGonder" onclick="checkAnswer()">Cevapla</button>
+                    <p class="hint">Tek kelime veya kısa cevap yeterlidir. (Örn: İşkembe)</p>
+                    
+                    <div id="cevapMesaji" class="cevap-mesaj" style="display: none;"></div>
+                </div>
+
+                <div id="oyunBittiMesaji" style="display: none;">
+                    </div>
+
+                <button id="yeniOyun" style="display: none; margin-top: 20px;" onclick="resetGame()">Yeni Canlı Seç</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. VERİ YAPILARI: HAYVANLAR VE SİNDİRİM ÖZELLİKLERİ (FARKLI SORULAR) ---
+        
+        const INSAN = {
+            ad: "İnsan",
+            id: "btnInsan",
+            sorular: [
+                { soru: "İnsanda besinleri küçük parçalara ayırarak **mekanik sindirimi** başlatan organ hangisidir?", cevap: ["ağız", "dişler"] },
+                { soru: "Midede proteinlerin sindirimini başlatan ve pepsinojeni aktive eden asit nedir?", cevap: ["hcl", "hidroklorik asit"] }
+            ],
+            ozellik: "Monogastrik (Tek mideli), Hem mekanik hem kimyasal sindirim başlangıcı ağızdadır."
+        };
+
+        const INEK = {
+            ad: "İnek (Ruminant)",
+            id: "btnInek",
+            sorular: [
+                { soru: "Selüloz sindirimini gerçekleştiren bakterilerin yaşadığı, geviş getiren hayvanların 4 odacıklı midesindeki en büyük bölüm nedir?", cevap: ["işkembe", "rumen"] },
+                { soru: "Geviş getiren hayvanlarda, besinin son kimyasal sindirime uğradığı ve gerçek mide olarak adlandırılan kısım nedir?", cevap: ["şirden", "abomasum"] }
+            ],
+            ozellik: "Ruminant (Geviş Getiren), Selüloz sindirimi için özelleşmiş büyük mide adaptasyonu vardır."
+        };
+
+        const KUŞ = {
+            ad: "Kuş (Dişsiz)",
+            id: "btnKus",
+            sorular: [
+                { soru: "Kuşlarda diş görevi gören, besinleri öğütme görevini üstlenen kaslı organ nedir?", cevap: ["taşlık", "gizzard"] },
+                { soru: "Yutulan besinlerin depolandığı, kuşlara özgü keseye ne ad verilir?", cevap: ["kursak", "crop"] }
+            ],
+            ozellik: "Diş olmadığı için Taşlık ve depolama için Kursak adaptasyonları bulunur."
+        };
+
+        const SOLUCAN = {
+            ad: "Solucan (Toprak)",
+            id: "btnSolucan",
+            sorular: [
+                { soru: "Toprak solucanlarında da kuşlardaki gibi besinleri öğütme işini yapan kaslı organ hangisidir?", cevap: ["taşlık", "gizzard"] },
+                { soru: "Solucanda, öğütme organından hemen önce bulunan ve besinleri yumuşatan kısım nedir?", cevap: ["kursak", "crop"] }
+            ],
+            ozellik: "Basit, tüp şeklinde sindirim kanalı. Öğütme organı (taşlık) mevcuttur."
+        };
+
+        // --- 2. OYUN DURUM DEĞİŞKENLERİ ---
+        let currentCanli = null;
+        let currentQuestionIndex = 0;
+
+        function resetGame() {
+            currentCanli = null;
+            currentQuestionIndex = 0;
+            
+            // Arayüz sıfırlama (Önceki oyundan kalan kalıntıları temizle)
+            document.getElementById('oyunAlani').style.display = 'none';
+            document.getElementById('oyunBittiMesaji').style.display = 'none';
+            document.getElementById('oyunIcerigi').style.display = 'block';
+            document.getElementById('cevapMesaji').style.display = 'none';
+            document.getElementById('yeniOyun').style.display = 'none';
+            document.getElementById('cevapInput').disabled = false;
+            document.getElementById('cevapGonder').disabled = false;
+            document.getElementById('cevapInput').value = '';
+            document.querySelectorAll('.hayvan-secim button').forEach(btn => btn.classList.remove('selected'));
+        }
+
+        function canliSec(canliObjesi) {
+            resetGame(); // Hata düzeltildi: Her yeni seçimde tam sıfırlama
+            currentCanli = canliObjesi;
+            currentQuestionIndex = 0; 
+
+            // Arayüzü güncelle
+            document.getElementById('canliAd').textContent = currentCanli.ad;
+            document.getElementById('canliOzellik').textContent = currentCanli.ozellik;
+            document.getElementById('oyunAlani').style.display = 'block';
+            document.getElementById('oyunIcerigi').style.display = 'block'; // Soru alanını göster
+            document.getElementById('oyunBittiMesaji').style.display = 'none'; // Bitirme mesajını gizle
+            
+            // Seçilen butonu vurgula (Hata düzeltmesi: ID doğrudan data objesinden alındı)
+            document.getElementById(canliObjesi.id).classList.add('selected');
+            
+            // İlk soruyu yükle
+            sonrakiSoruyaGeç(); // Hata düzeltildi: Canlı seçilir seçilmez ilk soru yükleniyor
+        }
+
+        function sonrakiSoruyaGeç() {
+            const totalSoru = currentCanli.sorular.length;
+
+            if (currentQuestionIndex >= totalSoru) {
+                // Tüm sorular bitti
+                oyunBitti();
+                return;
+            }
+
+            // Soruyu yükle
+            const currentSoru = currentCanli.sorular[currentQuestionIndex];
+            document.getElementById('soruMetni').textContent = currentSoru.soru;
+            document.getElementById('soruSayaci').textContent = `(Soru ${currentQuestionIndex + 1} / ${totalSoru})`;
+            
+            // Cevap alanlarını temizle ve etkinleştir
+            document.getElementById('cevapInput').value = '';
+            document.getElementById('cevapMesaji').style.display = 'none';
+            document.getElementById('cevapInput').disabled = false;
+            document.getElementById('cevapGonder').disabled = false;
+        }
+
+        function checkAnswer() {
+            if (!currentCanli) return;
+
+            const currentSoru = currentCanli.sorular[currentQuestionIndex];
+            const input = document.getElementById('cevapInput');
+            const cevapMesaji = document.getElementById('cevapMesaji');
+            const kullaniciCevap = input.value.trim().toLowerCase();
+            let dogru = false;
+
+            // Cevabı kontrol et
+            for(const dc of currentSoru.cevap) {
+                if (kullaniciCevap === dc) {
+                     dogru = true;
+                     break;
+                }
+            }
+            
+            cevapMesaji.style.display = 'block';
+
+            if (dogru) {
+                cevapMesaji.className = 'cevap-mesaj dogru';
+                cevapMesaji.innerHTML = `✅ Doğru! Cevap: <strong>${currentSoru.cevap[0].toUpperCase()}</strong>. <br> Bir sonraki soruya geçiliyor...`;
+                
+                input.disabled = true;
+                document.getElementById('cevapGonder').disabled = true;
+
+                // 1.5 saniye sonra yeni soruya geç
+                currentQuestionIndex++;
+                setTimeout(sonrakiSoruyaGeç, 1500);
+
+            } else {
+                cevapMesaji.className = 'cevap-mesaj yanlis';
+                cevapMesaji.innerHTML = `❌ Yanlış cevap. Lütfen soruyu ve adaptasyonu tekrar düşünerek deneyin.`;
+            }
+        }
+
+        function oyunBitti() {
+            document.getElementById('oyunIcerigi').style.display = 'none';
+            const mesajDiv = document.getElementById('oyunBittiMesaji');
+            mesajDiv.style.display = 'block';
+
+            mesajDiv.className = 'oyun-bitti';
+            mesajDiv.innerHTML = `
+                <h2>🎉 BAŞARILI!</h2>
+                <p style="font-size: 1.1em;"><strong>${currentCanli.ad}</strong>'ın sindirim adaptasyonlarıyla ilgili tüm soruları başarıyla tamamladınız!</p>
+                <p>Şimdi yeni bir canlı seçerek bilginizi test edebilirsiniz.</p>
+            `;
+            
+            document.getElementById('yeniOyun').style.display = 'block';
+            document.getElementById('soruSayaci').textContent = '';
+        }
+
+        window.onload = function() {
+            resetGame();
+        };
+    </script>
+</body>
+</html>
